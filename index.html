@@ -11,56 +11,79 @@
       background: radial-gradient(circle at top, #1b2735 0%, #090a0f 100%);
       color: #fff;
       min-height: 100vh;
-      padding: 20px;
+      padding: 15px 10px 40px;
       text-align: center;
+      overflow-x: hidden;
     }
     h1 {
       font-size: 1.8rem;
-      margin-bottom: 10px;
-      text-shadow: 0 0 10px #ff4081;
+      margin-bottom: 6px;
+      text-shadow: 0 0 12px #ff4081;
     }
     p.subtitle {
       color: #ccc;
-      margin-bottom: 25px;
+      margin-bottom: 15px;
       font-size: 0.95rem;
     }
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 12px;
-      max-width: 750px;
+
+    /* Conteneur du sapin proportionnel (s'adapte PC et mobile) */
+    .tree-wrapper {
+      position: relative;
+      width: 100%;
+      max-width: 650px;
+      aspect-ratio: 100 / 138;
       margin: 0 auto;
+      user-select: none;
     }
-    /* Adaptation mobile : 3 colonnes sur petit écran */
-    @media (max-width: 600px) {
-      .grid {
-        grid-template-columns: repeat(3, 1fr);
-        gap: 10px;
-      }
+    .tree-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      filter: drop-shadow(0 15px 25px rgba(0, 0, 0, 0.8));
     }
+
+    /* Style des cases accrochées sur les branches */
     .door {
+      position: absolute;
+      width: 11.5%;
       aspect-ratio: 1 / 1;
-      background: linear-gradient(135deg, #d32f2f, #880e4f);
-      border: 2px dashed rgba(255, 255, 255, 0.5);
-      border-radius: 12px;
+      transform: translate(-50%, -50%);
+      background: linear-gradient(135deg, #e53935, #8e0000);
+      border: 2px dashed rgba(255, 255, 255, 0.75);
+      border-radius: 10px;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 1.8rem;
+      font-size: clamp(0.85rem, 2.5vw, 1.35rem);
       font-weight: bold;
+      color: #fff;
       cursor: pointer;
-      position: relative;
       overflow: hidden;
-      box-shadow: 0 6px 15px rgba(0, 0, 0, 0.5);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.7);
       transition: transform 0.2s, box-shadow 0.2s;
+      z-index: 10;
     }
     .door:hover {
-      transform: scale(1.04);
+      transform: translate(-50%, -50%) scale(1.15);
+      z-index: 20;
+      box-shadow: 0 0 15px #ff4081;
     }
     .door.locked {
-      background: linear-gradient(135deg, #2c3e50, #1a252f);
-      border-color: rgba(255, 255, 255, 0.2);
-      color: #7f8c8d;
+      background: linear-gradient(135deg, #263238, #11181c);
+      border: 1.5px solid rgba(255, 255, 255, 0.25);
+      color: #90a4ae;
+    }
+    /* Case 25 spéciale dans l'étoile */
+    .door.day-25 {
+      width: 13.5%;
+      border-radius: 50%;
+      border: 2.5px solid #ffd54f;
+      background: linear-gradient(135deg, #ff8f00, #d84315);
+      box-shadow: 0 0 18px rgba(255, 213, 79, 0.8);
+    }
+    .door.day-25.locked {
+      background: linear-gradient(135deg, #4e342e, #261815);
+      color: #ffd54f;
     }
     .door.opened {
       background: #000;
@@ -74,19 +97,20 @@
     }
     .door .badge {
       position: absolute;
-      top: 5px;
-      left: 7px;
-      background: rgba(0, 0, 0, 0.7);
-      padding: 2px 6px;
-      border-radius: 6px;
-      font-size: 0.8rem;
+      top: 2px;
+      left: 3px;
+      background: rgba(0, 0, 0, 0.75);
+      padding: 1px 4px;
+      border-radius: 4px;
+      font-size: clamp(0.6rem, 1.5vw, 0.75rem);
     }
+
     /* Fenêtre zoom au clic */
     .modal {
       display: none;
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.9);
+      background: rgba(0, 0, 0, 0.92);
       z-index: 100;
       align-items: center;
       justify-content: center;
@@ -110,6 +134,7 @@
       border-radius: 25px;
       cursor: pointer;
     }
+
     /* Petit message d'alerte si trop tôt */
     .toast {
       position: fixed;
@@ -125,6 +150,7 @@
       pointer-events: none;
       transition: opacity 0.3s;
       z-index: 200;
+      white-space: nowrap;
     }
     .toast.show { opacity: 1; }
   </style>
@@ -134,7 +160,41 @@
   <h1>🎄 Calendrier de l'Avent 🎄</h1>
   <p class="subtitle">Une surprise par jour jusqu'au 25 décembre !</p>
 
-  <div class="grid" id="calendar"></div>
+  <div class="tree-wrapper" id="calendar">
+    <!-- Sapin de Noël vectoriel avec étoile, étages enneigés et guirlandes -->
+    <svg class="tree-svg" viewBox="0 0 100 138" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="treeGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#2e7d32"/>
+          <stop offset="100%" stop-color="#0d3b14"/>
+        </linearGradient>
+        <linearGradient id="trunkGrad" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#3e2723"/>
+          <stop offset="50%" stop-color="#5d4037"/>
+          <stop offset="100%" stop-color="#3e2723"/>
+        </linearGradient>
+      </defs>
+
+      <!-- Tronc -->
+      <rect x="42" y="121" width="16" height="15" rx="2" fill="url(#trunkGrad)"/>
+
+      <!-- Feuillage du sapin (4 étages) -->
+      <polygon points="50,76 4,123 96,123" fill="url(#treeGrad)"/>
+      <polygon points="50,52 10,96 90,96" fill="url(#treeGrad)"/>
+      <polygon points="50,30 16,69 84,69" fill="url(#treeGrad)"/>
+      <polygon points="50,12 24,43 76,43" fill="url(#treeGrad)"/>
+
+      <!-- Guirlandes dorées -->
+      <path d="M 32 34 Q 50 42 68 34" fill="none" stroke="#ffd54f" stroke-width="0.7" stroke-dasharray="1.5,1.5" opacity="0.8"/>
+      <path d="M 22 60 Q 50 71 78 60" fill="none" stroke="#ffd54f" stroke-width="0.8" stroke-dasharray="1.5,1.5" opacity="0.8"/>
+      <path d="M 15 88 Q 50 101 85 88" fill="none" stroke="#ffd54f" stroke-width="0.9" stroke-dasharray="1.5,1.5" opacity="0.8"/>
+      <path d="M 9 114 Q 50 128 91 114" fill="none" stroke="#ffd54f" stroke-width="1" stroke-dasharray="1.5,1.5" opacity="0.8"/>
+
+      <!-- Grande étoile au sommet (pour le 25) -->
+      <polygon points="50,0 53.2,6.5 60.5,7.5 55.2,12.6 56.5,19.8 50,16.4 43.5,19.8 44.8,12.6 39.5,7.5 46.8,6.5"
+               fill="#ffca28" stroke="#fff8e1" stroke-width="0.5"/>
+    </svg>
+  </div>
 
   <div class="modal" id="modal" onclick="closeModal()">
     <img id="modal-img" src="" alt="Surprise">
@@ -144,7 +204,7 @@
   <div class="toast" id="toast">Patience ! Ce n'est pas encore le bon jour 😉</div>
 
   <script>
-    // Tes 25 photos dans le dossier "img" (attention aux extensions .jpg / .png)
+    // Tes 25 photos dans le dossier "img"
     const surprises = {
       1: "img/1.jpg",
       2: "img/2.jpg",
@@ -173,67 +233,18 @@
       25: "img/25.jpg"
     };
 
-    // Option : mettre true pour tester toutes les cases sans attendre la date
-    const MODE_TEST = false;
-
-    const today = new Date();
-    const currentMonth = today.getMonth(); // 11 = Décembre
-    const currentDay = today.getDate();
-
-    let openedDoors = JSON.parse(localStorage.getItem('advent_opened_25')) || [];
-    const calendarEl = document.getElementById('calendar');
-
-    for (let day = 1; day <= 25; day++) {
-      const door = document.createElement('div');
-      door.className = 'door';
-
-      const isUnlocked = MODE_TEST || (currentMonth === 11 && day <= currentDay);
-
-      if (!isUnlocked) {
-        door.classList.add('locked');
-        door.innerHTML = `🔒 ${day}`;
-      } else if (openedDoors.includes(day)) {
-        renderOpenedDoor(door, day);
-      } else {
-        door.textContent = day;
-      }
-
-      door.addEventListener('click', () => {
-        if (!isUnlocked) {
-          showToast(`Patience ! Reviens le ${day} décembre 😉`);
-          return;
-        }
-        if (!openedDoors.includes(day)) {
-          openedDoors.push(day);
-          localStorage.setItem('advent_opened_25', JSON.stringify(openedDoors));
-          renderOpenedDoor(door, day);
-        }
-        openModal(surprises[day]);
-      });
-
-      calendarEl.appendChild(door);
-    }
-
-    function renderOpenedDoor(doorEl, day) {
-      doorEl.classList.add('opened');
-      doorEl.innerHTML = `<span class="badge">${day}</span><img src="${surprises[day]}" alt="Jour ${day}">`;
-    }
-
-    function openModal(imgUrl) {
-      document.getElementById('modal-img').src = imgUrl;
-      document.getElementById('modal').classList.add('active');
-    }
-
-    function closeModal() {
-      document.getElementById('modal').classList.remove('active');
-    }
-
-    function showToast(msg) {
-      const toast = document.getElementById('toast');
-      toast.textContent = msg;
-      toast.classList.add('show');
-      setTimeout(() => toast.classList.remove('show'), 2500);
-    }
-  </script>
-</body>
-</html>
+    // Coordonnées (x%, y%) des 25 cases réparties sur les branches du sapin (mélangées)
+    const positions = {
+      25: { x: 50, y: 8 },   // Tout en haut dans l'étoile !
+      12: { x: 43, y: 21 },
+      4:  { x: 58, y: 23 },
+      19: { x: 35, y: 34 },
+      8:  { x: 50, y: 36 },
+      22: { x: 65, y: 34 },
+      2:  { x: 28, y: 48 },
+      15: { x: 43, y: 50 },
+      7:  { x: 58, y: 49 },
+      24: { x: 72, y: 48 },
+      10: { x: 22, y: 63 },
+      18: { x: 36, y: 65 },
+      1:  { x: 50, y:
