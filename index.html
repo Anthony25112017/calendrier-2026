@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Calendrier de l'Avent Spécial</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: radial-gradient(circle at top, #1b2735 0%, #090a0f 100%);
+      color: #fff;
+      min-height: 100vh;
+      padding: 20px;
+      text-align: center;
+    }
+    h1 {
+      font-size: 1.8rem;
+      margin-bottom: 10px;
+      text-shadow: 0 0 10px #ff4081;
+    }
+    p.subtitle {
+      color: #ccc;
+      margin-bottom: 25px;
+      font-size: 0.95rem;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 12px;
+      max-width: 750px;
+      margin: 0 auto;
+    }
+    /* Adaptation mobile : 3 colonnes sur petit écran */
+    @media (max-width: 600px) {
+      .grid {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+      }
+    }
+    .door {
+      aspect-ratio: 1 / 1;
+      background: linear-gradient(135deg, #d32f2f, #880e4f);
+      border: 2px dashed rgba(255, 255, 255, 0.5);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.8rem;
+      font-weight: bold;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 6px 15px rgba(0, 0, 0, 0.5);
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .door:hover {
+      transform: scale(1.04);
+    }
+    .door.locked {
+      background: linear-gradient(135deg, #2c3e50, #1a252f);
+      border-color: rgba(255, 255, 255, 0.2);
+      color: #7f8c8d;
+    }
+    .door.opened {
+      background: #000;
+      border: 2px solid #ff4081;
+    }
+    .door img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .door .badge {
+      position: absolute;
+      top: 5px;
+      left: 7px;
+      background: rgba(0, 0, 0, 0.7);
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+    }
+    /* Fenêtre zoom au clic */
+    .modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.9);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      padding: 20px;
+    }
+    .modal.active { display: flex; }
+    .modal img {
+      max-width: 95%;
+      max-height: 80vh;
+      border-radius: 12px;
+      border: 2px solid #ff4081;
+    }
+    .modal button {
+      margin-top: 15px;
+      padding: 10px 25px;
+      background: #ff4081;
+      border: none;
+      color: white;
+      font-size: 1rem;
+      border-radius: 25px;
+      cursor: pointer;
+    }
+    /* Petit message d'alerte si trop tôt */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #ff4081;
+      color: #fff;
+      padding: 10px 20px;
+      border-radius: 20px;
+      font-weight: bold;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s;
+      z-index: 200;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+
+  <h1>🎄 Calendrier de l'Avent 🎄</h1>
+  <p class="subtitle">Une surprise par jour jusqu'au 25 décembre !</p>
+
+  <div class="grid" id="calendar"></div>
+
+  <div class="modal" id="modal" onclick="closeModal()">
+    <img id="modal-img" src="" alt="Surprise">
+    <button onclick="closeModal()">Fermer</button>
+  </div>
+
+  <div class="toast" id="toast">Patience ! Ce n'est pas encore le bon jour 😉</div>
+
+  <script>
+    // Tes 25 photos dans le dossier "img" (attention aux extensions .jpg / .png)
+    const surprises = {
+      1: "img/1.jpg",
+      2: "img/2.jpg",
+      3: "img/3.jpg",
+      4: "img/4.jpg",
+      5: "img/5.jpg",
+      6: "img/6.jpg",
+      7: "img/7.jpg",
+      8: "img/8.jpg",
+      9: "img/9.jpg",
+      10: "img/10.jpg",
+      11: "img/11.jpg",
+      12: "img/12.jpg",
+      13: "img/13.jpg",
+      14: "img/14.jpg",
+      15: "img/15.jpg",
+      16: "img/16.jpg",
+      17: "img/17.jpg",
+      18: "img/18.jpg",
+      19: "img/19.jpg",
+      20: "img/20.jpg",
+      21: "img/21.jpg",
+      22: "img/22.jpg",
+      23: "img/23.jpg",
+      24: "img/24.jpg",
+      25: "img/25.jpg"
+    };
+
+    // Option : mettre true pour tester toutes les cases sans attendre la date
+    const MODE_TEST = false;
+
+    const today = new Date();
+    const currentMonth = today.getMonth(); // 11 = Décembre
+    const currentDay = today.getDate();
+
+    let openedDoors = JSON.parse(localStorage.getItem('advent_opened_25')) || [];
+    const calendarEl = document.getElementById('calendar');
+
+    for (let day = 1; day <= 25; day++) {
+      const door = document.createElement('div');
+      door.className = 'door';
+
+      const isUnlocked = MODE_TEST || (currentMonth === 11 && day <= currentDay);
+
+      if (!isUnlocked) {
+        door.classList.add('locked');
+        door.innerHTML = `🔒 ${day}`;
+      } else if (openedDoors.includes(day)) {
+        renderOpenedDoor(door, day);
+      } else {
+        door.textContent = day;
+      }
+
+      door.addEventListener('click', () => {
+        if (!isUnlocked) {
+          showToast(`Patience ! Reviens le ${day} décembre 😉`);
+          return;
+        }
+        if (!openedDoors.includes(day)) {
+          openedDoors.push(day);
+          localStorage.setItem('advent_opened_25', JSON.stringify(openedDoors));
+          renderOpenedDoor(door, day);
+        }
+        openModal(surprises[day]);
+      });
+
+      calendarEl.appendChild(door);
+    }
+
+    function renderOpenedDoor(doorEl, day) {
+      doorEl.classList.add('opened');
+      doorEl.innerHTML = `<span class="badge">${day}</span><img src="${surprises[day]}" alt="Jour ${day}">`;
+    }
+
+    function openModal(imgUrl) {
+      document.getElementById('modal-img').src = imgUrl;
+      document.getElementById('modal').classList.add('active');
+    }
+
+    function closeModal() {
+      document.getElementById('modal').classList.remove('active');
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2500);
+    }
+  </script>
+</body>
+</html>
